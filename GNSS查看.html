@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GNSS观测调度系统-查看页</title>
+<style>
+  *{box-sizing:border-box;font-family:微软雅黑}
+  body{background:#f4f7fa;padding:20px;max-width:1200px;margin:0 auto}
+  .title{text-align:center;font-size:24px;margin:0 0 20px;color:#2c3e50}
+  .period-box{
+    background:white;padding:20px;border-radius:10px;
+    margin-bottom:20px;box-shadow:0 2px 10px rgba(0,0,0,0.05);
+  }
+  .period-title{
+    font-size:18px;font-weight:bold;margin-bottom:15px;
+    color:#3498db;border-bottom:2px solid #eee;padding-bottom:8px;
+  }
+  .record-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;
+  }
+  .record-item{
+    background:#f8f9fa;padding:10px 15px;border-radius:6px;
+    border-left:3px solid #3498db;
+  }
+  .record-name{font-weight:bold;color:#2c3e50}
+  .record-station{color:#7f8c8d;margin-top:4px}
+  .no-record{color:#999;text-align:center;padding:20px;font-style:italic;}
+  .btn-refresh{
+    display:block;margin:0 auto;padding:10px 30px;
+    background:#2ecc71;color:white;border:none;border-radius:6px;
+    cursor:pointer;font-size:16px;
+  }
+</style>
+</head>
+<body>
+<div class="title">GNSS观测调度系统 - 查看页</div>
+<div class="period-box"><div class="period-title">时段 00</div><div class="record-grid" id="records-0"></div></div>
+<div class="period-box"><div class="period-title">时段 01</div><div class="record-grid" id="records-1"></div></div>
+<div class="period-box"><div class="period-title">时段 02</div><div class="record-grid" id="records-2"></div></div>
+<div class="period-box"><div class="period-title">时段 03</div><div class="record-grid" id="records-3"></div></div>
+<div class="period-box"><div class="period-title">时段 04</div><div class="record-grid" id="records-4"></div></div>
+<div class="period-box"><div class="period-title">时段 05</div><div class="record-grid" id="records-5"></div></div>
+<div class="period-box"><div class="period-title">时段 06</div><div class="record-grid" id="records-6"></div></div>
+<button class="btn-refresh" onclick="loadRecords()">刷新记录</button>
+
+<script>
+const STORAGE_KEY = "GNSS_FINAL_DATA_2026";
+function loadRecords(){
+  const d=JSON.parse(localStorage.getItem(STORAGE_KEY))||{records:{}};
+  for(let p=0;p<=6;p++)document.getElementById(`records-${p}`).innerHTML="";
+  Object.values(d.records).forEach(r=>{
+    const el=document.createElement("div");
+    el.className="record-item";
+    el.innerHTML=`<div class="record-name">${r.name}</div><div class="record-station">点号：${r.station}</div><div class="record-station">时间：${r.time}</div>`;
+    document.getElementById(`records-${r.period}`).appendChild(el);
+  });
+  for(let p=0;p<=6;p++){
+    const c=document.getElementById(`records-${p}`);
+    if(!c.children.length)c.innerHTML='<div class="no-record">暂无记录</div>';
+  }
+}
+window.addEventListener("DOMContentLoaded",loadRecords);
+</script>
+</body>
+</html>

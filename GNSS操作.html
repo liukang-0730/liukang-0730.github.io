@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>GNSS观测调度系统-操作页</title>
+<style>
+  *{box-sizing:border-box;font-family:微软雅黑}
+  body{background:#f4f7fa;padding:20px;max-width:1200px;margin:0 auto}
+  .title{text-align:center;font-size:24px;margin:0 0 20px}
+  
+  .box{
+    background:white;padding:15px 20px;border-radius:12px;
+    margin-bottom:15px;box-shadow:0 2px 8px rgba(0,0,0,0.05);
+    transition: background 0.3s;
+  }
+  .box.finished {
+    background:#ccebff;
+  }
+  .title-bar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:16px;font-weight:bold;margin-bottom:10px
+  }
+  .dots{display:flex;gap:10px;flex-wrap:wrap}
+  
+  .dot{
+    width:70px;height:70px;border-radius:8px;
+    background:#ccc;
+    cursor:pointer;
+    border:2px solid transparent;
+  }
+  .dot.on{
+    background:#ff4444;
+    color:white;
+  }
+  .dot.locked{
+    opacity:0.4;
+    cursor:not-allowed!important;
+    pointer-events:none;
+    border:1px solid #ddd;
+  }
+  .time{font-weight:normal;color:#555;font-size:16px}
+  .end{color:red;font-weight:bold}
+  .btn-box{text-align:center;margin-top:20px}
+  
+  /* 按钮样式 */
+  button{
+    padding:8px 20px;margin:0 5px;border-radius:6px;
+    border:none;cursor:pointer;font-size:14px;
+  }
+  .reset{background:#dc3545;color:white}
+  
+  /* 查看页用 a 标签，绝对不拦截 */
+  .view-btn{
+    display:inline-block;
+    padding:8px 20px;margin:0 5px;border-radius:6px;
+    background:#007bff;color:white;
+    text-decoration:none;
+    font-size:14px;
+  }
+  .view-btn:hover{background:#0056b3}
+</style>
+</head>
+<body>
+
+<div class="title">GNSS观测调度系统-操作页</div>
+
+<div class="box" id="box0">
+  <div class="title-bar">时段 00 <span class="time" id="t0">未开始</span></div>
+  <div class="dots" id="d0"></div>
+</div>
+<div class="box" id="box1">
+  <div class="title-bar">时段 01 <span class="time" id="t1">未开始</span></div>
+  <div class="dots" id="d1"></div>
+</div>
+<div class="box" id="box2">
+  <div class="title-bar">时段 02 <span class="time" id="t2">未开始</span></div>
+  <div class="dots" id="d2"></div>
+</div>
+<div class="box" id="box3">
+  <div class="title-bar">时段 03 <span class="time" id="t3">未开始</span></div>
+  <div class="dots" id="d3"></div>
+</div>
+<div class="box" id="box4">
+  <div class="title-bar">时段 04 <span class="time" id="t4">未开始</span></div>
+  <div class="dots" id="d4"></div>
+</div>
+<div class="box" id="box5">
+  <div class="title-bar">时段 05 <span class="time" id="t5">未开始</span></div>
+  <div class="dots" id="d5"></div>
+</div>
+<div class="box" id="box6">
+  <div class="title-bar">时段 06 <span class="time" id="t6">未开始</span></div>
+  <div class="dots" id="d6"></div>
+</div>
+
+<div class="btn-box">
+  <button class="reset" onclick="resetAll()">清空所有记录</button>
+  <!-- 最稳跳转：a 标签，target="_blank" -->
+  <a href="GNSS查看.html" target="_blank" class="view-btn">
+    打开查看页
+  </a>
+</div>
+
+<script>
+const STORAGE_KEY = "GNSS_FINAL_DATA_2026";
+let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  records: {},
+  periodStatus: {0:"unfinished",1:"unfinished",2:"unfinished",3:"unfinished",4:"unfinished",5:"unfinished",6:"unfinished"}
+};
+
+const schedule = {
+  0: [{name:"张**", station:"KZ01"},{name:"任**", station:"KZ02"},{name:"王**", station:"KZ03"},{name:"徐**", station:"KZ04"},{name:"李**", station:"KZ05"},{name:"刘**", station:"KZ06"},{name:"罗**", station:"KZ07"}],
+  1: [{name:"张**", station:"JC01"},{name:"任**", station:"JC02"},{name:"王**", station:"KZ03"},{name:"徐**", station:"KZ04"},{name:"李**", station:"JC16"},{name:"刘**", station:"JC17"},{name:"罗**", station:"KZ07"}],
+  2: [{name:"张**", station:"JC01"},{name:"任**", station:"JC02"},{name:"王**", station:"JC10"},{name:"徐**", station:"JC11"},{name:"李**", station:"JC16"},{name:"刘**", station:"JC13"},{name:"罗**", station:"JC12"}],
+  3: [{name:"张**", station:"JC03"},{name:"任**", station:"JC02"},{name:"王**", station:"JC10"},{name:"徐**", station:"JC09"},{name:"李**", station:"JC18"},{name:"刘**", station:"JC13"},{name:"罗**", station:"JC14"}],
+  4: [{name:"张**", station:"KZ03"},{name:"任**", station:"JC04"},{name:"王**", station:"JC08"},{name:"徐**", station:"JC09"},{name:"李**", station:"KZ06"},{name:"刘**", station:"JC15"},{name:"罗**", station:"JC14"}],
+  5: [{name:"张**", station:"KZ02"},{name:"任**", station:"JC04"},{name:"王**", station:"JC07"},{name:"徐**", station:"JC05"},{name:"李**", station:"KZ06"},{name:"刘**", station:"KZ05"},{name:"罗**", station:"JC06"}],
+  6: [{name:"张**", station:"KZ02"},{name:"任**", station:"KZ01"},{name:"王**", station:"JC07"},{name:"徐**", station:"JC05"},{name:"李**", station:"KZ06"},{name:"刘**", station:"KZ05"},{name:"罗**", station:"JC06"}]
+};
+
+// 核心：只允许当前一个时段可操作
+function getCurrentOperablePeriod() {
+  for(let p=0;p<=6;p++){
+    if(appData.periodStatus[p]==="unfinished"){
+      let allPrevOk=true;
+      for(let i=0;i<p;i++){
+        if(appData.periodStatus[i]!=="finished"){allPrevOk=false;break;}
+      }
+      if(allPrevOk)return p;
+      for(let i=0;i<p;i++){
+        if(appData.periodStatus[i]==="unfinished")return i;
+      }
+    }
+  }
+  return 6;
+}
+
+function countPeriodCompleted(p){
+  return Object.values(appData.records).filter(r=>r.period===p).length;
+}
+function isNameUsed(p,name){
+  return Object.values(appData.records).some(r=>r.period===p&&r.name===name);
+}
+function validateNameStation(p,name,station){
+  return schedule[p].some(item=>item.name===name&&item.station===station);
+}
+function saveData(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(appData));
+}
+
+// 渲染圆点
+function renderDots(){
+  for(let p=0;p<=6;p++){
+    const c=document.getElementById(`d${p}`);c.innerHTML="";
+    for(let i=0;i<7;i++){
+      const d=document.createElement("div");
+      d.className="dot";d.dataset.period=p;d.dataset.index=i;
+      if(appData.records[`${p}-${i}`])d.classList.add("on");
+      c.appendChild(d);
+    }
+  }
+  updateDotLockStatus();
+}
+
+// 锁定非当前时段
+function updateDotLockStatus(){
+  const now=getCurrentOperablePeriod();
+  document.querySelectorAll(".dot").forEach(d=>{
+    const p=+d.dataset.period;
+    d.classList.toggle("locked",p!==now);
+  });
+  for(let p=0;p<=6;p++){
+    const b=document.getElementById(`box${p}`);
+    b.classList.toggle("finished",appData.periodStatus[p]==="finished");
+    const t=document.getElementById(`t${p}`);
+    if(appData.periodStatus[p]==="finished")t.textContent="已完成";
+    else t.textContent=`${countPeriodCompleted(p)}/7 未完成`;
+  }
+}
+
+// 点击圆点
+document.addEventListener("click",e=>{
+  if(e.target.classList.contains("dot")&&!e.target.classList.contains("locked")){
+    const p=+e.target.dataset.period,i=+e.target.dataset.index;
+    const k=`${p}-${i}`;
+    if(appData.records[k]){
+      if(confirm("已记录，是否删除？")){
+        delete appData.records[k];saveData();renderDots();
+      }
+      return;
+    }
+    const st=prompt("点号：");if(!st)return;
+    const nm=prompt("观测者：");if(!nm)return;
+    if(isNameUsed(p,nm)){alert("姓名重复！");return;}
+    if(!validateNameStation(p,nm,st)){alert("不匹配！");return;}
+    appData.records[k]={period:p,index:i,name:nm,station:st,time:new Date().toLocaleString()};
+    saveData();
+    if(countPeriodCompleted(p)>=7){
+      appData.periodStatus[p]="finished";saveData();
+      startCountdown(p);
+    }
+    renderDots();
+  }
+});
+
+// 倒计时
+function startCountdown(p){
+  let s=5;const t=document.getElementById(`t${p}`);
+  const it=setInterval(()=>{
+    t.textContent=`倒计时 ${s} 秒`;s--;
+    if(s<0){
+      clearInterval(it);t.textContent="已完成";
+      alert(`时段${p} 观测结束！`);
+      showNext(p);renderDots();
+    }
+  },1000);
+}
+
+// 下一时段提示
+function showNext(p){
+  const n=p+1;if(n>6){alert("全部完成！");return;}
+  let txt=`时段${n} 安排：\n`;
+  schedule[n].forEach(x=>txt+=`${x.name} → ${x.station}\n`);
+  alert(txt);
+}
+
+// 清空
+function resetAll(){
+  if(!confirm("确定清空？"))return;
+  appData={records:{},periodStatus:{0:"unfinished",1:"unfinished",2:"unfinished",3:"unfinished",4:"unfinished",5:"unfinished",6:"unfinished"}};
+  saveData();renderDots();
+}
+
+// 初始化
+window.addEventListener("DOMContentLoaded",renderDots);
+</script>
+</body>
+</html>
